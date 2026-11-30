@@ -4,7 +4,7 @@ Port para Windows de PES 6 Xbox 360. Proyecto independiente, no oficial. Entrega
 
 ## Instalacion limpia - 0.3.1
 
-1. Descarga [PES6-DEFINITIVO-Setup-0.3.1.exe](https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.3.1/PES6-DEFINITIVO-Setup-0.3.1.exe). Es un unico EXE.
+1. Descarga [PES6-DEFINITIVO-Setup-0.4.exe](https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.4/PES6-DEFINITIVO-Setup-0.4.exe). Es un unico EXE.
 2. Prepara tu copia original compatible de PES 6 para Xbox 360 (EUROPE): ISO, carpeta GOD o archivos originales extraidos. El instalador no proporciona esa copia.
 3. Ejecuta el instalador, selecciona el origen y elige una **carpeta de destino vacia**. No uses la carpeta de tu juego original ni sobrescribas una instalacion existente.
 4. Pulsa **INSTALAR PES 6** y espera a que termine. Puedes crear un acceso directo.
