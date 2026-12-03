@@ -3,5 +3,25 @@
   "gameArchiveSHA256": "c9b6887b823595f4f3390206521af6b2db3483922db1696b30e4d3f2f3466a46",
   "defaultManifestSHA256": "cfd87b24c4bd2d1c9460230c549e598c775cc87c12801b5c139273ee13b4b4e9",
   "defaultResources": 1436,
-  "gamePatchManifestSHA256": "22af7059039810922115a63fe266c9fc4cc1ee32e6c8b021c3c43aa00573ef28"
+  "gamePatchManifestSHA256": "22af7059039810922115a63fe266c9fc4cc1ee32e6c8b021c3c43aa00573ef28",
+  "runtimeBuild": {
+    "files": {
+      "bin/native/build/pes6.exe": {
+        "size": 64804352,
+        "sha256": "c5d2c24b000b98feb2c0ca5aab0ce4c25e06b94fb7eb5391ab3272f044de23a5"
+      },
+      "bin/native-renderer/pes6.exe": {
+        "size": 64388608,
+        "sha256": "e6bccc4039fe1907eff06b3c32c3867d454c2d2a50e226db53fdd33bcb2fa0ce"
+      },
+      "bin/native-renderer/pes6-native-extension.dll": {
+        "size": 9851392,
+        "sha256": "8858fe869124221831697ae13f404d139ecce77a358716d11cb4c67e645f4728"
+      },
+      "bin/native-renderer/rexruntime.dll": {
+        "size": 11993088,
+        "sha256": "6397ac6e25d2550bc73888294ebc1169636d8002aae5148039645dfb2687796c"
+      }
+    }
+  }
 }
