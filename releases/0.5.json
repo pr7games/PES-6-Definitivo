@@ -23,5 +23,45 @@
         "sha256": "6397ac6e25d2550bc73888294ebc1169636d8002aae5148039645dfb2687796c"
       }
     }
+  },
+  "packages": [
+    {
+      "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5/PES6-Definitivo-0.5-part01.zip",
+      "name": "PES6-Definitivo-0.5-part01.zip",
+      "sha256": "2140d4a8b4beae9675acf02e94d723c572ebdcbc60e162c0386de7c78b5eb0f2",
+      "size": 256365871
+    },
+    {
+      "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5/PES6-Definitivo-0.5-part02.zip",
+      "name": "PES6-Definitivo-0.5-part02.zip",
+      "sha256": "327543e8aba4feb74cc048a1ef2cae8bd0536c1d5d1e83272dae867771b5592d",
+      "size": 195605732
+    },
+    {
+      "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5/PES6-Definitivo-0.5-part03.zip",
+      "name": "PES6-Definitivo-0.5-part03.zip",
+      "sha256": "cd452132142da1ff549dce90ba0e68aff5e8878ef43686de82fd4089e8c72d34",
+      "size": 894515611
+    },
+    {
+      "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5/PES6-Definitivo-0.5-part04.zip",
+      "name": "PES6-Definitivo-0.5-part04.zip",
+      "sha256": "20f49e9bb58b516a932e7f98054aa45bca7a60b1739dfc99478b4e80910362c8",
+      "size": 353269326
+    }
+  ],
+  "gameManifestSHA256": "4e4d3fa6c93673b073f17f1bf66ac1e9d2acfff14762ab495bc9205c65b69e94",
+  "launcherBridge": {
+    "minimumLauncher": "0.3",
+    "schemaVersion": 2,
+    "version": "0.4.1",
+    "packages": [
+      {
+        "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.4.1/PES6-Launcher-0.4.1.zip",
+        "sha256": "4925ed0bb6be3aff263f4852b77b8eb788149a7078636729c505938fae9995a4",
+        "name": "PES6-Launcher-0.4.1.zip",
+        "size": 279130
+      }
+    ]
   }
 }

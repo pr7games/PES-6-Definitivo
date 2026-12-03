@@ -9,6 +9,7 @@ New-Item -ItemType Directory -Path $payload -Force | Out-Null
 $selected=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach($relative in Get-Pes6RuntimeFiles $ProjectRoot){
  $path=$relative.Replace('\','/')
+ if($path.StartsWith('data/editor/competitions/presentation/defaults/',[StringComparison]::OrdinalIgnoreCase)){continue}
  if($path -in @('docs/PES6-NOTICE.txt','docs/THIRD_PARTY_RENDERER.md')){
   [void]$selected.Add('bin/'+[IO.Path]::GetFileName($path))
  }elseif(!$path.StartsWith('docs/',[StringComparison]::OrdinalIgnoreCase)){
