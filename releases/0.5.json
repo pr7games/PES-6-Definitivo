@@ -1,7 +1,7 @@
 {
   "version": "0.5",
-  "gameArchiveSHA256": "191722375045a7b18b2e881943d688148c794138949d1f9ee2eae015d34db8b2",
-  "defaultManifestSHA256": "3501b637bf0b62e65db76e259dda06e289325729ba7b733d992d43b8d3f6df79",
+  "gameArchiveSHA256": "c9b6887b823595f4f3390206521af6b2db3483922db1696b30e4d3f2f3466a46",
+  "defaultManifestSHA256": "cfd87b24c4bd2d1c9460230c549e598c775cc87c12801b5c139273ee13b4b4e9",
   "defaultResources": 1436,
-  "gamePatchManifestSHA256": "99cf2db9cb93a146dc6b7a8ed1a260e2d3ecfc61c93a4d4c819d806837554a27"
+  "gamePatchManifestSHA256": "22af7059039810922115a63fe266c9fc4cc1ee32e6c8b021c3c43aa00573ef28"
 }
