@@ -20,13 +20,17 @@ namespace FIFA08Launcher {
  internal sealed class UpdateInventory { public string version {get;set;} public UpdateFile[] files {get;set;} public string[] remove {get;set;} }
  internal sealed class UpdateJob { public string Root; public string Stage; public UpdateManifest Manifest; public int Parent; public bool Restart=true; }
  internal static class PortUpdater {
-#if UPDATE_PACKAGE_BUILD
-  public const string CurrentVersion="0.4";
+#if UPDATE_BRIDGE_05
+  public const string CurrentVersion="0.4.1";
 #else
-  public const string CurrentVersion="0.4";
+  public const string CurrentVersion="0.5";
 #endif
   public const string Repository="https://github.com/pr7games/PES-6-Definitivo";
+#if UPDATE_BRIDGE_05
+  public const string Feed=Repository+"/releases/download/v0.5/game-0.5.json";
+#else
   public const string Feed="https://raw.githubusercontent.com/pr7games/PES-6-Definitivo/main/updates/latest.json";
+#endif
   public static bool Interactive=true;
   static readonly JavaScriptSerializer Json=new JavaScriptSerializer{MaxJsonLength=32*1024*1024};
   public static Version ParseVersion(string value) {Version v;if(!Version.TryParse((value??"").TrimStart('v','V'),out v))throw new InvalidDataException("Versi\u00f3n inv\u00e1lida.");return new Version(v.Major,v.Minor,Math.Max(0,v.Build),Math.Max(0,v.Revision));}
@@ -83,13 +87,13 @@ namespace FIFA08Launcher {
   public static bool RuntimePath(string path){
    Relative(path);string r=path.ToLowerInvariant();
    if(r=="pes 6.exe"||r=="pes 6 launcher.exe"||r==".project-layout.json"||r=="port-manifest.json")return true;
-   if(r=="bin/pes 6.exe"||r=="bin/pes 6 launcher.exe"||r=="bin/probar-pes6.ps1"||r=="bin/display-config.ps1"||r=="bin/ensure-layout.ps1"||r=="bin/pes6-notice.txt")return true;
+   if(r=="bin/pes 6.exe"||r=="bin/pes 6 launcher.exe"||r=="bin/probar-pes6.ps1"||r=="bin/display-config.ps1"||r=="bin/ensure-layout.ps1"||r=="bin/pes6-notice.txt"||r=="bin/third_party_renderer.md")return true;
    if(r=="docs/pes6-notice.txt"||r=="docs/third_party_renderer.md")return true;
    if(new[]{"bin/native/build/","bin/native-renderer/","bin/launcher-assets/","bin/neural-rendering/","bin/scripts/","data/audio/","data/balls/","data/cloth/","data/graphics/","data/loading-logo/","data/menu-carousel/","data/patches/","data/stadiums/"}.Any(p=>r.StartsWith(p,StringComparison.Ordinal)))return !r.EndsWith(".log")&&!r.Contains("/tests/")&&!r.Contains("/cache/");
    if(r=="bin/repair/dll-inventory.json"||System.Text.RegularExpressions.Regex.IsMatch(r,@"^bin/repair/pes6-dlls-[0-9]+(.[0-9]+){1,3}.zip$"))return true;
    if(r=="data/camera-wide.txt")return true;
    if(r=="data/selector/catalog.txt"||System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/(credits/0[1-5]|selector/groups/[a-z0-9_-]+)\.we$"))return true;
-   if(System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/leagues/bundesliga-2006/(enabled|catalog\.json|names\.txt|(?:players|teams|crests-271[01](?:-native)?)\.bin|selector-[a-z0-9_-]+\.we|previews/\d+\.bin)$"))return true;
+   if(System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/leagues/(argentina-2006|brasileirao-2006|bundesliga-2006)/(enabled|catalog\.json|names\.txt|(?:players|teams|crests-271[01](?:-native)?)\.bin|selector-[a-z0-9_-]+\.we|previews/\d+\.bin)$"))return true;
    if(r.StartsWith("data/editor/",StringComparison.Ordinal))return !r.Contains("/defaults/")&&!r.Contains("/backups/")&&!r.Contains("/trace/")&&!r.Contains("/tests/")&&!r.EndsWith(".log")&&!r.EndsWith("trace.enabled");
    return false;
   }
