@@ -1,18 +1,19 @@
-param([Parameter(Mandatory=$true)][string]$ProjectRoot,[string]$Version='0.3',[string]$PreviousInventory)
+param([Parameter(Mandatory=$true)][string]$ProjectRoot,[string]$Version='0.3',[string]$PreviousInventory,[string]$RuntimeInventory)
 $ErrorActionPreference='Stop'
 $repoRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $releaseRoot=Join-Path $repoRoot ('dist\public-'+$Version)
 $payload=Join-Path $releaseRoot 'payload'
 if(Test-Path -LiteralPath $payload){throw 'El payload ya existe; usar un destino limpio.'}
 New-Item -ItemType Directory -Path $payload -Force | Out-Null
-. (Join-Path $ProjectRoot 'source\scripts\select-game-runtime.ps1')
+. (Join-Path $PSScriptRoot 'select-game-runtime.ps1')
 $selected=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-foreach($relative in Get-Pes6RuntimeFiles $ProjectRoot){
+if($RuntimeInventory){$runtimeFiles=Get-Content -LiteralPath $RuntimeInventory -Raw | ConvertFrom-Json}else{$runtimeFiles=Get-Pes6RuntimeFiles $ProjectRoot}
+foreach($relative in $runtimeFiles){
  $path=$relative.Replace('\','/')
  if($path.StartsWith('data/editor/competitions/presentation/defaults/',[StringComparison]::OrdinalIgnoreCase)){continue}
  if($path -in @('docs/PES6-NOTICE.txt','docs/THIRD_PARTY_RENDERER.md')){
   [void]$selected.Add('bin/'+[IO.Path]::GetFileName($path))
- }elseif(!$path.StartsWith('docs/',[StringComparison]::OrdinalIgnoreCase)){
+ }elseif(!$path.StartsWith('docs/',[StringComparison]::OrdinalIgnoreCase) -and (!$path.StartsWith('game/',[StringComparison]::OrdinalIgnoreCase) -or $path -eq 'game/stadiums.img')){
   [void]$selected.Add($path)
  }
 }
@@ -44,7 +45,14 @@ foreach($relative in ($selected | Sort-Object)){
  Copy-Item -LiteralPath $source -Destination $target
  $fileInventory+=@{path=$relative;size=$item.Length;sha256=(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()}
 }
-Copy-Item -LiteralPath (Join-Path $releaseRoot 'game-patches') -Destination $payload -Recurse
+$patchSource=Join-Path $releaseRoot 'game-patches'
+$patchTarget=Join-Path $payload 'game-patches'
+New-Item -ItemType Directory -Path $patchTarget -Force | Out-Null
+$gameManifest=Get-Content -LiteralPath (Join-Path $patchSource 'manifest.json') -Raw | ConvertFrom-Json
+$patchNames=@('manifest.json')+@($gameManifest | ForEach-Object { $_.variants | ForEach-Object { [IO.Path]::GetFileName($_.path) } })
+foreach($name in ($patchNames | Sort-Object -Unique)){
+ Copy-Item -LiteralPath (Join-Path $patchSource $name) -Destination $patchTarget
+}
 $utf8=New-Object Text.UTF8Encoding($false)
 $remove=@()
 if($previous){
@@ -65,9 +73,9 @@ try{
  }
 }finally{if($archive){$archive.Dispose();$assets+=Get-Item -LiteralPath $zipPath}}
 $packages=@($assets | ForEach-Object {@{name=$_.Name;url='https://github.com/pr7games/PES-6-Definitivo/releases/download/v'+$Version+'/'+$_.Name;size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()}})
-$minimumLauncher=if($Version -eq '0.5'){'0.4.1'}else{'0.2.1'}
+$minimumLauncher=if($Version -eq '0.6'){'0.5.1'}elseif($Version -eq '0.5'){'0.4.1'}else{'0.2.1'}
 $feed=@{schemaVersion=2;version=$Version;minimumLauncher=$minimumLauncher;packages=$packages}
 [IO.File]::WriteAllText((Join-Path $releaseRoot 'latest.json'),($feed|ConvertTo-Json -Depth 6),$utf8)
-if($Version -eq '0.5'){Copy-Item -LiteralPath (Join-Path $releaseRoot 'latest.json') -Destination (Join-Path $releaseRoot 'game-0.5.json')}
+if($Version -in @('0.5','0.6')){Copy-Item -LiteralPath (Join-Path $releaseRoot 'latest.json') -Destination (Join-Path $releaseRoot ("game-$Version.json"))}
 Write-Output ($packages | Select-Object name,size | Format-Table | Out-String)
 Write-Output ('Archivos runtime: '+$fileInventory.Count)
