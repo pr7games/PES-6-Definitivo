@@ -1,13 +1,13 @@
 {
-    "minimumLauncher":  "0.3",
-    "schemaVersion":  2,
-    "version":  "0.5.1",
-    "packages":  [
-                     {
-                         "url":  "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5.1/PES6-Launcher-0.5.1.zip",
-                         "name":  "PES6-Launcher-0.5.1.zip",
-                         "sha256":  "378c9d32e46c084c99c9698537942a1a37a9c793a8b2d6ed1a9db4bb8f16ddc2",
-                         "size":  795433
-                     }
-                 ]
+  "minimumLauncher": "0.3",
+  "schemaVersion": 2,
+  "version": "0.5.1",
+  "packages": [
+    {
+      "name": "PES6-Launcher-0.5.1-r2.zip",
+      "url": "https://github.com/pr7games/PES-6-Definitivo/releases/download/v0.5.1/PES6-Launcher-0.5.1-r2.zip",
+      "size": 838346,
+      "sha256": "561d50faf1093253c8a25102c7389c8afffdafc006873246faa55e1b1ef910fb"
+    }
+  ]
 }

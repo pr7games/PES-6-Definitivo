@@ -48,7 +48,9 @@ foreach($relative in ($selected | Sort-Object)){
 $patchSource=Join-Path $releaseRoot 'game-patches'
 $patchTarget=Join-Path $payload 'game-patches'
 New-Item -ItemType Directory -Path $patchTarget -Force | Out-Null
-$gameManifest=Get-Content -LiteralPath (Join-Path $patchSource 'manifest.json') -Raw | ConvertFrom-Json
+$gameManifestJson=Get-Content -LiteralPath (Join-Path $patchSource 'manifest.json') -Raw
+if(!$gameManifestJson.TrimStart().StartsWith('[')){throw 'El manifiesto de parches debe ser una lista JSON.'}
+$gameManifest=$gameManifestJson | ConvertFrom-Json
 $patchNames=@('manifest.json')+@($gameManifest | ForEach-Object { $_.variants | ForEach-Object { [IO.Path]::GetFileName($_.path) } })
 foreach($name in ($patchNames | Sort-Object -Unique)){
  Copy-Item -LiteralPath (Join-Path $patchSource $name) -Destination $patchTarget
