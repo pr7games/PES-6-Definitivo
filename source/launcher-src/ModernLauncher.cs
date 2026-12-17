@@ -1,7 +1,7 @@
 using System;using System.Drawing;using System.Windows.Forms;using System.Collections.Generic;using System.IO;using System.Linq;using System.Web.Script.Serialization;
 namespace FIFA08Launcher {
  public partial class LauncherForm {
-  Panel modernShell,modernBody,modernTabs;Panel[] modernPages;Button[] tabButtons;Control brand;ComboBox fsrQuality,anisotropy,gameplayProfile;CheckBox windowed,keyboard;Dictionary<string,TextBox> keyFields=new Dictionary<string,TextBox>();string extraFile;bool modernReady;AchievementForm embeddedAchievements;
+  Panel modernShell,modernBody,modernTabs;Panel[] modernPages;Button[] tabButtons;Control brand;ComboBox fsrQuality,anisotropy,gameplayProfile;int targetFps=60;CheckBox windowed,keyboard;Dictionary<string,TextBox> keyFields=new Dictionary<string,TextBox>();string extraFile;bool modernReady;AchievementForm embeddedAchievements;
   string UserConfigFile(string name){
    string identity;using(var sha=System.Security.Cryptography.SHA256.Create())identity=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(InstallRoot()).ToUpperInvariant()))).Replace("-","").Substring(0,16);
    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Golazo Virtual","PES6",identity,name);
@@ -48,7 +48,8 @@ namespace FIFA08Launcher {
      SetLauncherStatus(T2("PES 6 activo; Neural Rendering inactivo","PES 6 running; Neural Rendering inactive"));return;
     }
     if(Convert.ToString(state)=="active"){
-     string text=T2("Neural Rendering activo","Neural Rendering active")+" - NR 5%";
+     string text=T2("Neural Rendering activo","Neural Rendering active");
+     object size;if(data.TryGetValue("network_size",out size)&&size!=null)text+=" - "+Convert.ToString(size);
      object value;double fps;if(data.TryGetValue("output_fps",out value)&&value!=null&&double.TryParse(Convert.ToString(value),out fps)&&fps>0)text+=" - "+fps.ToString("0")+" FPS";
      SetLauncherStatus(text);
     }else if(Convert.ToString(state)=="unavailable")SetLauncherStatus(T2("PES 6 activo; Neural Rendering no disponible (ver registro)","PES 6 running; Neural Rendering unavailable (see log)"));
@@ -73,9 +74,9 @@ namespace FIFA08Launcher {
 
    windowed=new RedCheckBox{Text="Modo ventana",Checked=cbDisplayMode.SelectedIndex==0,ForeColor=Color.White,Height=22};windowed.CheckedChanged+=(s,e)=>cbDisplayMode.SelectedIndex=windowed.Checked?0:1;graphics.Controls.Add(windowed);chkShowFps.Visible=true;graphics.Controls.Add(chkShowFps);chkVSync.Visible=true;graphics.Controls.Add(chkVSync);foreach(var check in new CheckBox[]{windowed,chkShowFps,chkVSync}){check.Height=22;check.Margin=new Padding(0,5,0,7);}
    var effects=Stack(modernPages[1]);
-   effects.Controls.Add(Caption("Gameplay"));gameplayProfile=new RoundedComboBox{DropDownStyle=ComboBoxStyle.DropDownList};gameplayProfile.Items.AddRange(new object[]{"Por defecto","Precisi\u00f3n"});gameplayProfile.SelectedIndex=1;gameplayProfile.Margin=new Padding(0,0,0,22);effects.Controls.Add(gameplayProfile);
-   // Neural Rendering is reserved for a future release; implementation retained.
-   foreach(var check in new RedCheckBox[]{chkImprovedRain,chkImprovedParticles,chkRealisticKits,chkPlayerDirt,chkSoftCrowd}){check.Height=26;check.Margin=new Padding(0,6,0,8);check.ForeColor=Color.White;effects.Controls.Add(check);}
+   effects.Controls.Add(Caption("Gameplay"));gameplayProfile=new RoundedComboBox{DropDownStyle=ComboBoxStyle.DropDownList};gameplayProfile.Items.AddRange(new object[]{"Por defecto","Precisi\u00f3n","Arcade"});gameplayProfile.SelectedIndex=1;gameplayProfile.Margin=new Padding(0,0,0,22);effects.Controls.Add(gameplayProfile);
+   chkNeuralRendering.Visible=true;
+   foreach(var check in new RedCheckBox[]{chkImprovedRain,chkImprovedNets,chkImprovedParticles,chkPitchWear,chkRealisticKits,chkPlayerDirt,chkSoftCrowd,chkNeuralRendering}){check.Height=26;check.Margin=new Padding(0,6,0,8);check.ForeColor=Color.White;effects.Controls.Add(check);}
    graphics.Controls.Add(Caption("Filtro de imagen"));cbAntiAliasing.Visible=true;graphics.Controls.Add(cbAntiAliasing);var fsrHint=new Label{Height=20,ForeColor=Color.Gray,Font=new Font("Segoe UI",7.8f),Text=T2("FSR activo: FXAA se omite para conservar el detalle.","FSR active: FXAA is bypassed to preserve detail."),Margin=new Padding(0,0,0,1)};graphics.Controls.Add(fsrHint);Action refreshFsrFilter=()=>{bool active=fsrQuality.Enabled&&fsrQuality.SelectedIndex>0;cbAntiAliasing.Enabled=!active;fsrHint.Visible=active;fsrHint.Text=T2("FSR activo: FXAA se omite para conservar el detalle.","FSR active: FXAA is bypassed to preserve detail.");};fsrQuality.SelectedIndexChanged+=(s,e)=>refreshFsrFilter();cbResolution.SelectedIndexChanged+=(s,e)=>refreshFsrFilter();refreshFsrFilter();
    graphics.Controls.Add(Caption("Filtrado de texturas"));anisotropy=new RoundedComboBox{DropDownStyle=ComboBoxStyle.DropDownList};anisotropy.Items.AddRange(new object[]{"Original","Off","2×","4×","8×","16×"});anisotropy.SelectedIndex=0;graphics.Controls.Add(anisotropy);
 
@@ -84,7 +85,6 @@ namespace FIFA08Launcher {
    var languages=Stack(modernPages[3]);languages.Controls.Add(Caption("Idioma de textos"));cbTextLanguage.Visible=true;languages.Controls.Add(cbTextLanguage);languages.Controls.Add(Caption("Comentarios"));cbCommentaryLanguage.Visible=true;languages.Controls.Add(cbCommentaryLanguage);
    Action refreshNative=()=>{
     chkShowFps.Enabled=true;
-    chkRealisticKits.Text=T2("Camisetas realistas","Realistic kits");
     chkShowFps.Text=T2("Mostrar FPS","Show FPS");
     fsrHint.Visible=fsrQuality.SelectedIndex>0;
     cbAntiAliasing.Enabled=fsrQuality.SelectedIndex==0;
@@ -130,10 +130,11 @@ namespace FIFA08Launcher {
    foreach(var page in modernPages)foreach(var flow in page.Controls.OfType<FlowLayoutPanel>())if(flow.FlowDirection==FlowDirection.TopDown){SizeStack(flow);flow.PerformLayout();}
    panelCover.Invalidate();panelControls.Invalidate();
   }
-  void LoadModernSettings(){try{if(!File.Exists(extraFile))return;var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(extraFile));object v;if(d.TryGetValue("GameplayProfile",out v)){int profile=Array.IndexOf(new[]{"original","improved"},Convert.ToString(v));gameplayProfile.SelectedIndex=profile<0?1:profile;if(Convert.ToString(v)=="realistic"){d["GameplayProfile"]="improved";WriteConfig(ref extraFile,new JavaScriptSerializer().Serialize(d));}}if(d.TryGetValue("Keyboard",out v))keyboard.Checked=Convert.ToBoolean(v);if(d.TryGetValue("Anisotropy",out v))anisotropy.SelectedIndex=Math.Max(0,Math.Min(5,Convert.ToInt32(v)));if(d.TryGetValue("Fsr",out v)){int n=Convert.ToInt32(v);if(n<fsrQuality.Items.Count)fsrQuality.SelectedIndex=n;}if(d.TryGetValue("FsrProfile",out v)){string profile=Convert.ToString(v);int mode=Array.IndexOf(new[]{"native","performance","balanced","quality"},profile);if(fsrQuality.Items.Count==3&&mode>=2)mode=2;fsrQuality.SelectedIndex=Math.Max(0,Math.Min(fsrQuality.Items.Count-1,mode));}foreach(var key in keyFields.Keys)if(d.TryGetValue(key,out v))keyFields[key].Text=Convert.ToString(v);}catch{}}
-  void SaveModernSettings(){if(!modernReady)return;var d=new Dictionary<string,object>{{"GameplayProfile",new[]{"original","improved"}[gameplayProfile.SelectedIndex]},{"Keyboard",keyboard.Checked},{"Anisotropy",anisotropy.SelectedIndex},{"Fsr",fsrQuality.SelectedIndex},{"FsrProfile",SelectedFsrProfile()}};foreach(var p in keyFields)d[p.Key]=p.Value.Text;WriteConfig(ref extraFile,new JavaScriptSerializer().Serialize(d));}
+  static readonly string[] GameplayProfiles = {"original","improved","arcade"};
+  void LoadModernSettings(){try{if(!File.Exists(extraFile))return;var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(extraFile));object v;if(d.TryGetValue("GameplayProfile",out v)){int profile=Array.IndexOf(GameplayProfiles,Convert.ToString(v));gameplayProfile.SelectedIndex=profile<0?1:profile;if(Convert.ToString(v)=="realistic"){d["GameplayProfile"]="improved";WriteConfig(ref extraFile,new JavaScriptSerializer().Serialize(d));}}if(d.TryGetValue("TargetFps",out v)){int fps=Convert.ToInt32(v);targetFps=Array.IndexOf(new[]{30,60,100,120},fps)>=0?fps:60;}if(d.TryGetValue("Keyboard",out v))keyboard.Checked=Convert.ToBoolean(v);if(d.TryGetValue("Anisotropy",out v))anisotropy.SelectedIndex=Math.Max(0,Math.Min(5,Convert.ToInt32(v)));if(d.TryGetValue("Fsr",out v)){int n=Convert.ToInt32(v);if(n<fsrQuality.Items.Count)fsrQuality.SelectedIndex=n;}if(d.TryGetValue("FsrProfile",out v)){string profile=Convert.ToString(v);int mode=Array.IndexOf(new[]{"native","performance","balanced","quality"},profile);if(fsrQuality.Items.Count==3&&mode>=2)mode=2;fsrQuality.SelectedIndex=Math.Max(0,Math.Min(fsrQuality.Items.Count-1,mode));}foreach(var key in keyFields.Keys)if(d.TryGetValue(key,out v))keyFields[key].Text=Convert.ToString(v);}catch{}}
+  void SaveModernSettings(){if(!modernReady)return;var d=new Dictionary<string,object>{{"GameplayProfile",GameplayProfiles[gameplayProfile.SelectedIndex]},{"Keyboard",keyboard.Checked},{"TargetFps",targetFps},{"Anisotropy",anisotropy.SelectedIndex},{"Fsr",fsrQuality.SelectedIndex},{"FsrProfile",SelectedFsrProfile()}};foreach(var p in keyFields)d[p.Key]=p.Value.Text;WriteConfig(ref extraFile,new JavaScriptSerializer().Serialize(d));}
   string SelectedFsrProfile(){return fsrQuality.SelectedIndex<=0?"native":fsrQuality.SelectedIndex==1?"performance":fsrQuality.Items.Count==4&&fsrQuality.SelectedIndex==2?"balanced":"quality";}
-  string ModernArgs(){if(!modernReady)return "";string profile=fsrQuality.SelectedIndex<=0?"native":fsrQuality.SelectedIndex==1?"performance":fsrQuality.Items.Count==4&&fsrQuality.SelectedIndex==2?"balanced":"quality";return " -ControlsFile '"+extraFile.Replace("'","''")+"' -GameplayProfile "+new[]{"original","improved"}[gameplayProfile.SelectedIndex]+" -FsrProfile "+profile+" -Anisotropy "+new[]{-1,0,2,3,4,5}[anisotropy.SelectedIndex]+" -KeyboardEnabled:"+(keyboard.Checked?"$true":"$false");}
+  string ModernArgs(){if(!modernReady)return "";string profile=fsrQuality.SelectedIndex<=0?"native":fsrQuality.SelectedIndex==1?"performance":fsrQuality.Items.Count==4&&fsrQuality.SelectedIndex==2?"balanced":"quality";return " -ControlsFile '"+extraFile.Replace("'","''")+"' -GameplayProfile "+GameplayProfiles[gameplayProfile.SelectedIndex]+" -FsrProfile "+profile+" -Anisotropy "+new[]{-1,0,2,3,4,5}[anisotropy.SelectedIndex]+" -KeyboardEnabled:"+(keyboard.Checked?"$true":"$false");}
   Panel aboutHeader;Label aboutUpdateTitle;Button updatePill;bool updateAvailable;string availableVersion;Label aboutDetails,updateNotice;Button updateVersion,githubProject,youtubeChannel;FlowLayoutPanel aboutStack;
   void InitializeAbout(){
    aboutStack=Stack(modernPages[5]);

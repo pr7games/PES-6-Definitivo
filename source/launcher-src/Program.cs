@@ -805,7 +805,7 @@ namespace FIFA08Launcher
         private RedCheckBox chkShowFps;
         private RedCheckBox chkVSync;
         private RedCheckBox chkRealisticKits;
-        private RedCheckBox chkImprovedRain,chkImprovedParticles,chkPlayerDirt,chkSoftCrowd;
+        private RedCheckBox chkImprovedRain,chkImprovedParticles,chkPitchWear,chkPlayerDirt,chkSoftCrowd,chkImprovedNets;
         private RedCheckBox chkNeuralRendering;
 
         private RoundedButton btnPlay;
@@ -1025,11 +1025,13 @@ namespace FIFA08Launcher
 
             // 8. Checkboxes
             chkShowFps = new RedCheckBox();
-            chkRealisticKits = new RedCheckBox { Text = "Camisetas realistas", Checked = false };
+            chkRealisticKits = new RedCheckBox { Text = "Fisica de camisetas", Checked = false };
             chkImprovedRain = new RedCheckBox { Text = "Lluvia mejorada", Checked = false };
-            chkImprovedParticles = new RedCheckBox { Text = "Partículas mejoradas", Checked = false };
+            chkImprovedNets = new RedCheckBox { Text = "Redes Nuevas", Checked = true };
+            chkImprovedParticles = new RedCheckBox { Text = "Particulas mejoradas", Checked = false };
+            chkPitchWear = new RedCheckBox { Text = "Desgaste de cancha", Checked = false };
             chkPlayerDirt = new RedCheckBox { Text = "Suciedad de los jugadores", Checked = false };
-            chkSoftCrowd = new RedCheckBox { Text = "P\u00fablico suavizado", Checked = false };
+            chkSoftCrowd = new RedCheckBox { Text = "Publico Suavizado", Checked = false };
             chkNeuralRendering = new RedCheckBox { Text = "Neural Rendering", Checked = false };
             chkShowFps.Text = "Mostrar FPS";
             chkShowFps.Checked = false;
@@ -1249,12 +1251,14 @@ namespace FIFA08Launcher
                 chkVSync.Checked = value("VSync", "false").Equals("True", StringComparison.OrdinalIgnoreCase);
                 string legacyEffects=value("EnhancedEffects","false");
                 chkImprovedRain.Checked=value("ImprovedRain",legacyEffects).Equals("True",StringComparison.OrdinalIgnoreCase);
+                chkImprovedNets.Checked=value("ImprovedNets","True").Equals("True",StringComparison.OrdinalIgnoreCase);
                 chkImprovedParticles.Checked=value("ImprovedParticles",legacyEffects).Equals("True",StringComparison.OrdinalIgnoreCase);
+                chkPitchWear.Checked=value("PitchWear","False").Equals("True",StringComparison.OrdinalIgnoreCase);
                 chkPlayerDirt.Checked=value("PlayerDirt",legacyEffects).Equals("True",StringComparison.OrdinalIgnoreCase);
                 chkSoftCrowd.Checked=value("SoftCrowd","False").Equals("True",StringComparison.OrdinalIgnoreCase);
                 chkRealisticKits.Checked = value("RealisticKits", "false").Equals("True", StringComparison.OrdinalIgnoreCase);
-                // Disabled for this release, including preferences from older builds.
-                chkNeuralRendering.Checked = false;
+                // Restore the saved opt-in setting.
+                chkNeuralRendering.Checked = value("NeuralRendering","false").Equals("True", StringComparison.OrdinalIgnoreCase);
                 achievementPopup=value("AchievementPopup","true").Equals("True",StringComparison.OrdinalIgnoreCase);
                 achievementSound=value("AchievementSound","true").Equals("True",StringComparison.OrdinalIgnoreCase);
             }
@@ -1290,7 +1294,10 @@ namespace FIFA08Launcher
                 sb.AppendLine("  \"CommentaryLanguage\": \"" + commLang + "\",");
                 sb.AppendLine("  \"ShowFps\": " + (chkShowFps.Checked ? "true" : "false") + ",");
                 sb.AppendLine("  \"ImprovedRain\": " + (chkImprovedRain.Checked ? "true" : "false") + ",");
+                sb.AppendLine("  \"LightingEffects\": false,");
+                sb.AppendLine("  \"ImprovedNets\": " + (chkImprovedNets.Checked ? "true" : "false") + ",");
                 sb.AppendLine("  \"ImprovedParticles\": " + (chkImprovedParticles.Checked ? "true" : "false") + ",");
+                sb.AppendLine("  \"PitchWear\": " + (chkPitchWear.Checked ? "true" : "false") + ",");
                 sb.AppendLine("  \"PlayerDirt\": " + (chkPlayerDirt.Checked ? "true" : "false") + ",");
                 sb.AppendLine("  \"SoftCrowd\": " + (chkSoftCrowd.Checked ? "true" : "false") + ",");
                 sb.AppendLine("  \"RealisticKits\": " + (chkRealisticKits.Checked ? "true" : "false") + ",");
@@ -1324,7 +1331,10 @@ namespace FIFA08Launcher
             args.Append(" -ShowFps:" + (chkShowFps.Checked ? "$true" : "$false"));
             args.Append(" -VSync:" + (chkVSync.Checked ? "$true" : "$false"));
             args.Append(" -ImprovedRain:" + (chkImprovedRain.Checked ? "$true" : "$false"));
+            args.Append(" -LightingEffects:$false");
+            args.Append(" -ImprovedNets:" + (chkImprovedNets.Checked ? "$true" : "$false"));
             args.Append(" -ImprovedParticles:" + (chkImprovedParticles.Checked ? "$true" : "$false"));
+            args.Append(" -PitchWear:" + (chkPitchWear.Checked ? "$true" : "$false"));
             args.Append(" -PlayerDirt:" + (chkPlayerDirt.Checked ? "$true" : "$false"));
             args.Append(" -SoftCrowd:" + (chkSoftCrowd.Checked ? "$true" : "$false"));
             args.Append(" -RealisticKits:" + (chkRealisticKits.Checked ? "$true" : "$false"));

@@ -11,6 +11,9 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion(FIFA08Launcher.PortUpdater.CurrentVersion)]
+
 namespace FIFA08Launcher {
  internal sealed class UpdateAsset { public string name {get;set;} public string url {get;set;} public string sha256 {get;set;} public long size {get;set;} }
  internal sealed class UpdateManifest { public int schemaVersion {get;set;} public string version {get;set;} public string minimumLauncher {get;set;} public UpdateAsset[] packages {get;set;} }
@@ -20,14 +23,14 @@ namespace FIFA08Launcher {
  internal sealed class UpdateInventory { public string version {get;set;} public UpdateFile[] files {get;set;} public string[] remove {get;set;} }
  internal sealed class UpdateJob { public string Root; public string Stage; public UpdateManifest Manifest; public int Parent; public bool Restart=true; }
  internal static class PortUpdater {
-#if UPDATE_BRIDGE_05
-  public const string CurrentVersion="0.4.1";
+#if UPDATE_BRIDGE_06
+  public const string CurrentVersion="0.5.1";
 #else
-  public const string CurrentVersion="0.5";
+  public const string CurrentVersion="0.6";
 #endif
   public const string Repository="https://github.com/pr7games/PES-6-Definitivo";
-#if UPDATE_BRIDGE_05
-  public const string Feed=Repository+"/releases/download/v0.5/game-0.5.json";
+#if UPDATE_BRIDGE_06
+  public const string Feed=Repository+"/releases/download/v0.6/game-0.6.json";
 #else
   public const string Feed="https://raw.githubusercontent.com/pr7games/PES-6-Definitivo/main/updates/latest.json";
 #endif
@@ -51,11 +54,12 @@ namespace FIFA08Launcher {
    var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    foreach(var p in m.packages)if(p==null||p.name==null||Path.GetFileName(p.name)!=p.name||!p.name.EndsWith(".zip",StringComparison.Ordinal)||p.name.Any(c=>!(Char.IsLetterOrDigit(c)||c=='.'||c=='-'||c=='_'))||!names.Add(p.name)||p.url!=prefix+p.name||!HashValid(p.sha256)||p.size<=0||p.size>1900L*1024*1024)throw new InvalidDataException("Paquete de actualizaci\u00f3n inv\u00e1lido.");
   }
-  public static void DownloadPackage(UpdateAsset asset,string destination,Action<long> progress){
+  public static void DownloadPackage(UpdateAsset asset,string destination,Action<long> progress,Action<string> state){
    string partial=destination+".partial";
    var buffer=new byte[1024*1024];
    for(int attempt=1;;attempt++){
     try{
+     state(attempt==1?"download":"retry");
      if(progress!=null)progress(0);
      using(var response=Request(asset.url).GetResponse())using(var input=response.GetResponseStream())using(var output=new FileStream(partial,FileMode.Create,FileAccess.Write,FileShare.None)){
       if(response.ContentLength>=0&&response.ContentLength!=asset.size)throw new IOException("Tamano inesperado en el servidor.");
@@ -67,6 +71,7 @@ namespace FIFA08Launcher {
        if(progress!=null)progress(total);
       }
      }
+     state("verify");
      Verify(partial,asset.sha256);File.Move(partial,destination);return;
     }catch(Exception e){
      if(attempt>=3||(!(e is WebException)&&!(e is IOException)))throw;
@@ -91,9 +96,9 @@ namespace FIFA08Launcher {
    if(r=="docs/pes6-notice.txt"||r=="docs/third_party_renderer.md")return true;
    if(new[]{"bin/native/build/","bin/native-renderer/","bin/launcher-assets/","bin/neural-rendering/","bin/scripts/","data/audio/","data/balls/","data/cloth/","data/graphics/","data/loading-logo/","data/menu-carousel/","data/patches/","data/stadiums/"}.Any(p=>r.StartsWith(p,StringComparison.Ordinal)))return !r.EndsWith(".log")&&!r.Contains("/tests/")&&!r.Contains("/cache/");
    if(r=="bin/repair/dll-inventory.json"||System.Text.RegularExpressions.Regex.IsMatch(r,@"^bin/repair/pes6-dlls-[0-9]+(.[0-9]+){1,3}.zip$"))return true;
-   if(r=="data/camera-wide.txt")return true;
+   if(r=="game/stadiums.img"||r=="data/camera-wide.txt"||r=="data/db/registro/registro.txt"||r=="data/db/registro/estadios.txt"||r=="data/neural-rendering/config.json")return true;
    if(r=="data/selector/catalog.txt"||System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/(credits/0[1-5]|selector/groups/[a-z0-9_-]+)\.we$"))return true;
-   if(System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/leagues/(argentina-2006|brasileirao-2006|bundesliga-2006)/(enabled|catalog\.json|names\.txt|(?:players|teams|crests-271[01](?:-native)?)\.bin|selector-[a-z0-9_-]+\.we|previews/\d+\.bin)$"))return true;
+   if(System.Text.RegularExpressions.Regex.IsMatch(r,@"^data/leagues/[a-z0-9][a-z0-9-]*/(enabled|league\.txt|catalog\.json|names\.txt|(?:players|teams|player-edits|crests-271[01](?:-native)?)\.bin|selector-[a-z0-9_-]+\.we|previews/\d+\.bin)$"))return true;
    if(r.StartsWith("data/editor/",StringComparison.Ordinal))return !r.Contains("/defaults/")&&!r.Contains("/backups/")&&!r.Contains("/trace/")&&!r.Contains("/tests/")&&!r.EndsWith(".log")&&!r.EndsWith("trace.enabled");
    return false;
   }
@@ -204,6 +209,7 @@ namespace FIFA08Launcher {
     try{
      foreach(var item in prepared.Concat(removals.Select(r=>Tuple.Create(r,(string)null)))){
       string target=SafePath(root,item.Item1),saved=SafePath(backup,item.Item1);bool exists=File.Exists(target);
+      if(exists&&item.Item1.Equals("data/editor/team-management.txt",StringComparison.OrdinalIgnoreCase))continue;
       if(exists){Directory.CreateDirectory(Path.GetDirectoryName(saved));File.Copy(target,saved,false);}changes.Add(Tuple.Create(target,saved,exists));
       Directory.CreateDirectory(Path.GetDirectoryName(target));if(item.Item2==null){if(exists)File.Delete(target);}else File.Copy(item.Item2,target,true);
       if(afterCopy!=null)afterCopy(changes.Count);
@@ -214,10 +220,10 @@ namespace FIFA08Launcher {
   public static int RunHelper(string jobFile){
    UpdateJob job=null;try{job=Json.Deserialize<UpdateJob>(File.ReadAllText(jobFile));Validate(job.Manifest);try{using(var parent=Process.GetProcessById(job.Parent))if(!parent.WaitForExit(30000))throw new IOException("Cierra el launcher.");}catch(ArgumentException){}
     if(Busy())throw new IOException("Cierra PES 6 antes de actualizar.");string payload=Path.Combine(job.Stage,"payload");Directory.CreateDirectory(payload);Extract(job,payload);Apply(job,payload);WriteLog(job.Root,"Actualizado a "+job.Manifest.version);
-    }catch(Exception e){if(job!=null)WriteLog(job.Root,"ERROR: "+e.Message);MessageBox.Show(e.Message,"PES 6 Definitivo",MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
+   }catch(Exception e){if(job!=null)WriteLog(job.Root,"ERROR: "+e.Message);MessageBox.Show(e.Message,"PES 6 Definitivo",MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
    if(job.Restart)try{Process.Start(new ProcessStartInfo(Path.Combine(job.Root,"PES 6 Launcher.exe")){WorkingDirectory=job.Root,UseShellExecute=true});}catch(Exception e){WriteLog(job.Root,e.Message);}return 0;
   }
-  internal static void WriteLog(string root,string text){try{string dir=Path.Combine(root,"data","logs");Directory.CreateDirectory(dir);File.AppendAllText(Path.Combine(dir,"update.log"),DateTime.Now.ToString("s")+" "+text+Environment.NewLine);}catch{}}
+  static void WriteLog(string root,string text){try{string dir=Path.Combine(root,"data","logs");Directory.CreateDirectory(dir);File.AppendAllText(Path.Combine(dir,"update.log"),DateTime.Now.ToString("s")+" "+text+Environment.NewLine);}catch{}}
  }
  public partial class LauncherForm {
   Button repairInstallation;
@@ -280,7 +286,7 @@ namespace FIFA08Launcher {
   async Task DownloadUpdate(){
    if(downloadingUpdate||latestUpdate==null)return;if(PortUpdater.Busy()){MessageBox.Show(this,T2("Cierra el juego y el editor antes de actualizar.","Close the game and editor before updating."),Text);return;}
    if(PortUpdater.ParseVersion(latestUpdate.minimumLauncher)>PortUpdater.ParseVersion(PortUpdater.CurrentVersion)){MessageBox.Show(this,T2("Descarga el launcher actualizado desde GitHub.","Download the updated launcher from GitHub."),Text);return;}
-   string stage=Path.Combine(Path.GetTempPath(),"PES6-Update-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);downloadingUpdate=true;downloadPercent=0;downloadPart=0;updateError=null;btnPlay.Enabled=false;RefreshAbout();
+   string stage=Path.Combine(Path.GetTempPath(),"PES6-Update-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);downloadingUpdate=true;downloadPercent=0;downloadPart=0;downloadPhase=null;updateError=null;btnPlay.Enabled=false;RefreshAbout();
    try{
     long total=latestUpdate.packages.Sum(p=>p.size),done=0;
     var disk=new DriveInfo(Path.GetPathRoot(stage));if(disk.AvailableFreeSpace<total*3+2L*1024*1024*1024)throw new IOException("No hay espacio suficiente para descargar y preparar la actualizaci\u00f3n.");
@@ -298,7 +304,10 @@ namespace FIFA08Launcher {
         downloadPart=part;downloadPartCount=manifest.packages.Length;downloadPercent=percent;RefreshUpdater();
        }));
       };
-      try{report(0);PortUpdater.DownloadPackage(asset,Path.Combine(stage,asset.name),report);}
+      Action<string> phase=value=>{
+       if(!IsDisposed)BeginInvoke((Action)(()=>{downloadPhase=value;downloadPart=part;downloadPartCount=manifest.packages.Length;RefreshUpdater();}));
+      };
+      try{PortUpdater.DownloadPackage(asset,Path.Combine(stage,asset.name),report,phase);}
       catch(Exception e){throw new IOException(asset.name+" - "+e.Message,e);}
       done+=asset.size;
      }
@@ -308,7 +317,7 @@ namespace FIFA08Launcher {
     File.WriteAllText(jobFile,new JavaScriptSerializer().Serialize(job));File.Copy(typeof(LauncherForm).Assembly.Location,helper);
     bool elevate=false;string probe=Path.Combine(job.Root,"bin",".update-probe-"+Guid.NewGuid().ToString("N"));try{File.WriteAllText(probe,"");File.Delete(probe);}catch(UnauthorizedAccessException){elevate=true;}
     Process.Start(new ProcessStartInfo(helper,"--apply-update \""+jobFile+"\""){UseShellExecute=true,Verb=elevate?"runas":""});downloadingUpdate=false;Close();
-   }catch(Exception e){updateError=e.Message;PortUpdater.WriteLog(InstallRoot(),"ERROR de descarga: "+e.Message);MessageBox.Show(this,e.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{downloadingUpdate=false;if(!IsDisposed){btnPlay.Enabled=true;RefreshAbout();}}
+   }catch(Exception e){updateError=e.Message;MessageBox.Show(this,e.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{downloadingUpdate=false;if(!IsDisposed){btnPlay.Enabled=true;RefreshAbout();}}
   }
   void ShowUpdatePage(){
    for(int i=0;i<modernPages.Length;i++){modernPages[i].Visible=i==5;((NavigationTab)tabButtons[i]).Selected=i==5;}modernPages[5].BringToFront();aboutStack.AutoScrollPosition=Point.Empty;RefreshAbout();
@@ -318,8 +327,9 @@ namespace FIFA08Launcher {
    if(aboutHeader==null)return;aboutHeader.BackColor=Color.FromArgb(36,37,41);aboutDetails.ForeColor=Color.Silver;aboutUpdateTitle.ForeColor=Color.FromArgb(74,222,128);aboutUpdateTitle.Visible=updateAvailable;aboutUpdateTitle.Text=T2("Actualizaci\u00f3n disponible","Update available")+" - "+(availableVersion??PortUpdater.CurrentVersion)+(previewUpdate&&latestUpdate==null?T2("\nVista previa visual","\nVisual preview"):"");((NavigationTab)tabButtons[5]).Attention=updateAvailable;tabButtons[5].Invalidate();if(updatePill!=null)updatePill.Text=T2("Actualizaci\u00f3n disponible - v","Update available - v")+(availableVersion??PortUpdater.CurrentVersion);SizeAboutHeader();if(modernReady)ModernLayout();
   }
   int downloadPart,downloadPartCount;
+  string downloadPhase;
   void RefreshUpdater(){githubProject.Text=T2("GitHub del proyecto","Project GitHub");updateVersion.Text=T2(latestUpdate==null?"Buscar actualizaciones":"Actualizar a "+latestUpdate.version,latestUpdate==null?"Check for updates":"Update to "+latestUpdate.version);updateVersion.Enabled=!checkingUpdate&&!downloadingUpdate&&!repairingInstallation;if(repairInstallation!=null){repairInstallation.Enabled=!repairingInstallation&&!downloadingUpdate;repairInstallation.Text=repairingInstallation?T2("Comprobando instalaci\u00f3n...","Checking installation..."):T2("Comprobar instalaci\u00f3n","Check installation");}updateVersion.BackColor=updateAvailable?PortUi.Accent:Color.FromArgb(44,45,50);updateNotice.ForeColor=Color.Silver;
-   if(checkingUpdate)updateNotice.Text=T2("Buscando actualizaciones...","Checking for updates...");else if(downloadingUpdate)updateNotice.Text=downloadPercent>=100?T2("Verificando y preparando instalaci\u00f3n...","Verifying and preparing installation..."):T2("Descargando actualizaci\u00f3n: ","Downloading update: ")+downloadPercent+"%"+(downloadPart>0?" ("+downloadPart+"/"+downloadPartCount+")":"");
+   if(checkingUpdate)updateNotice.Text=T2("Buscando actualizaciones...","Checking for updates...");else if(downloadingUpdate)updateNotice.Text=(downloadPhase=="verify"?T2("Verificando parte ","Verifying part "):downloadPhase=="retry"?T2("Reintentando parte ","Retrying part "):T2("Descargando parte ","Downloading part "))+(downloadPart>0?downloadPart+"/"+downloadPartCount+" - ":"")+downloadPercent+"%";
    else if(updateError!=null){updateNotice.Text=T2("No se pudo conectar. Pulsa para reintentar.","Connection failed. Press to retry.");updateNotice.AccessibleDescription=updateError;updateNotice.ForeColor=Color.FromArgb(240,110,115);}else if(latestUpdate!=null){updateNotice.Text=T2("Nueva versi\u00f3n disponible: ","New version available: ")+latestUpdate.version;updateNotice.ForeColor=Color.FromArgb(240,110,115);}else updateNotice.Text=T2("Tienes la versi\u00f3n mas reciente.","You have the latest version.");
    if(previewUpdate&&latestUpdate==null&&!downloadingUpdate){updateVersion.Text=T2("Actualizar a ","Update to ")+PortUpdater.CurrentVersion+T2(" (prueba visual)"," (visual preview)");updateNotice.ForeColor=Color.FromArgb(175,219,187);updateNotice.Text=T2("Vista previa visual - Misma versi\u00f3n ","Visual preview - Same version ")+PortUpdater.CurrentVersion+"\n"+(previewNotes??"");updateNotice.Height=Math.Max(70,TextRenderer.MeasureText(updateNotice.Text,updateNotice.Font,new Size(Math.Max(1,aboutStack.ClientSize.Width-32),int.MaxValue),TextFormatFlags.WordBreak).Height+12);}
    if(previewRunning){updateVersion.Text=T2("Actualizando...","Updating...");updateNotice.Text=previewPhase+" - "+downloadPercent+"%"+T2("\nSimulacion visual: no se descargan ni reemplazan archivos.","\nVisual simulation: no files are downloaded or replaced.");updateNotice.Height=52;updateNotice.ForeColor=Color.FromArgb(0,201,125);}
