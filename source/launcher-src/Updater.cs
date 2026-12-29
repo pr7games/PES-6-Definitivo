@@ -11,7 +11,13 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+#if UPDATE_BRIDGE_07
+[assembly: System.Reflection.AssemblyFileVersion("0.6.1.0")]
+#elif RELEASE_07
+[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
+#else
 [assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
+#endif
 [assembly: System.Reflection.AssemblyInformationalVersion(FIFA08Launcher.PortUpdater.CurrentVersion)]
 
 namespace FIFA08Launcher {
@@ -23,13 +29,19 @@ namespace FIFA08Launcher {
  internal sealed class UpdateInventory { public string version {get;set;} public UpdateFile[] files {get;set;} public string[] remove {get;set;} }
  internal sealed class UpdateJob { public string Root; public string Stage; public UpdateManifest Manifest; public int Parent; public bool Restart=true; }
  internal static class PortUpdater {
-#if UPDATE_BRIDGE_06
+#if UPDATE_BRIDGE_07
+  public const string CurrentVersion="0.6.1";
+#elif RELEASE_07
+  public const string CurrentVersion="0.7";
+#elif UPDATE_BRIDGE_06
   public const string CurrentVersion="0.5.1";
 #else
   public const string CurrentVersion="0.6";
 #endif
   public const string Repository="https://github.com/pr7games/PES-6-Definitivo";
-#if UPDATE_BRIDGE_06
+#if UPDATE_BRIDGE_07
+  public const string Feed=Repository+"/releases/download/v0.7/game-0.7.json";
+#elif UPDATE_BRIDGE_06
   public const string Feed=Repository+"/releases/download/v0.6/game-0.6.json";
 #else
   public const string Feed="https://raw.githubusercontent.com/pr7games/PES-6-Definitivo/main/updates/latest.json";

@@ -1,5 +1,6 @@
-param([Parameter(Mandatory=$true)][string]$ProjectRoot,[string]$Version='0.3',[string]$PreviousInventory,[string]$RuntimeInventory)
+param([Parameter(Mandatory=$true)][string]$ProjectRoot,[string]$Version='0.3',[string]$PreviousInventory,[string]$RuntimeInventory,[switch]$Incremental)
 $ErrorActionPreference='Stop'
+if($Incremental -and (!$RuntimeInventory -or $PreviousInventory)){throw 'La actualización incremental requiere un inventario explícito y no calcula eliminaciones.'}
 $repoRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $releaseRoot=Join-Path $repoRoot ('dist\public-'+$Version)
 $payload=Join-Path $releaseRoot 'payload'
@@ -17,7 +18,8 @@ foreach($relative in $runtimeFiles){
   [void]$selected.Add($path)
  }
 }
-foreach($relative in @('bin/PES 6.exe','bin/PES 6 Launcher.exe')){[void]$selected.Add($relative)}
+foreach($relative in @('PES 6.exe','PES 6 Launcher.exe','bin/PES 6.exe','bin/PES 6 Launcher.exe')){[void]$selected.Add($relative)}
+if(!$Incremental){
 foreach($name in @('pes6.exe','rexruntime.dll','rexruntimerd.dll','rexgpu-xenos.dll','rexgpu-xenosrd.dll','TracyClientrd.dll')){[void]$selected.Add('bin/native/build/'+$name)}
 foreach($api in @('Vulkan','D3D12')){
  $base='bin/native/build/Backends/'+$api
@@ -26,6 +28,7 @@ foreach($api in @('Vulkan','D3D12')){
  foreach($entry in $backend.Files){if([IO.Path]::GetFileName($entry.Name) -ne $entry.Name){throw 'Ruta de backend no permitida'};[void]$selected.Add($base+'/'+$entry.Name)}
 }
 foreach($name in @('pes6.exe','rexruntime.dll','rexgpu-xenos.dll','amd_fidelityfx_dx12.dll','pes6-native-extension.dll')){[void]$selected.Add('bin/native-renderer/'+$name)}
+}
 $fileInventory=@()
 $previous=$null
 if($PreviousInventory){$previous=Get-Content -LiteralPath $PreviousInventory -Raw | ConvertFrom-Json}
@@ -75,9 +78,9 @@ try{
  }
 }finally{if($archive){$archive.Dispose();$assets+=Get-Item -LiteralPath $zipPath}}
 $packages=@($assets | ForEach-Object {@{name=$_.Name;url='https://github.com/pr7games/PES-6-Definitivo/releases/download/v'+$Version+'/'+$_.Name;size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()}})
-$minimumLauncher=if($Version -eq '0.6'){'0.5.1'}elseif($Version -eq '0.5'){'0.4.1'}else{'0.2.1'}
+$minimumLauncher=if($Version -eq '0.7'){'0.6.1'}elseif($Version -eq '0.6'){'0.5.1'}elseif($Version -eq '0.5'){'0.4.1'}else{'0.2.1'}
 $feed=@{schemaVersion=2;version=$Version;minimumLauncher=$minimumLauncher;packages=$packages}
 [IO.File]::WriteAllText((Join-Path $releaseRoot 'latest.json'),($feed|ConvertTo-Json -Depth 6),$utf8)
-if($Version -in @('0.5','0.6')){Copy-Item -LiteralPath (Join-Path $releaseRoot 'latest.json') -Destination (Join-Path $releaseRoot ("game-$Version.json"))}
+if($Version -in @('0.5','0.6','0.7')){Copy-Item -LiteralPath (Join-Path $releaseRoot 'latest.json') -Destination (Join-Path $releaseRoot ("game-$Version.json"))}
 Write-Output ($packages | Select-Object name,size | Format-Table | Out-String)
 Write-Output ('Archivos runtime: '+$fileInventory.Count)
